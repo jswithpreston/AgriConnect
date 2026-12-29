@@ -1,6 +1,6 @@
 # AgriConnect — Demo Credentials
 
-> **Demo Mode is always active.** No backend server required. All data is mocked.
+> **Mock mode and development builds only.** These accounts exist in the built-in mock data (no backend needed). They are hidden in release builds that use a real backend, and they do not exist on the real server.
 
 ---
 

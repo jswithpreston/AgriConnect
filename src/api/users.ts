@@ -1,10 +1,12 @@
 import { User } from "../types";
 import { DEMO_ACCOUNTS, DEMO_TOKEN, findDemoAccount } from "../constants/demoCredentials";
+import { apiClient } from "./client";
+import { USE_MOCKS } from "../config";
 
 // Simulate network delay for realistic demo feel
-const delay = (ms = 400) => new Promise((res) => setTimeout(res, ms));
+const delay = (ms = 400) => new Promise<void>((res) => setTimeout(res, ms));
 
-export const usersApi = {
+const mockUsersApi = {
   getCurrentUser: async (): Promise<User> => {
     await delay();
     return DEMO_ACCOUNTS[0].user;
@@ -13,16 +15,14 @@ export const usersApi = {
   login: async (
     emailOrPhone: string,
     password: string,
-    role: "farmer" | "buyer",
+    _role?: "farmer" | "buyer",
   ): Promise<{ user: User; token: string }> => {
     await delay(600);
     const account = findDemoAccount(emailOrPhone, password);
     if (account) {
       return { user: account.user, token: DEMO_TOKEN };
     }
-    // Fallback: accept any credentials for demo flexibility
-    const fallback = DEMO_ACCOUNTS.find((a) => a.role === role) || DEMO_ACCOUNTS[0];
-    return { user: fallback.user, token: DEMO_TOKEN };
+    throw new Error("Invalid credentials");
   },
 
   register: async (data: {
@@ -67,3 +67,41 @@ export const usersApi = {
     ];
   },
 };
+
+const realUsersApi: typeof mockUsersApi = {
+  getCurrentUser: async () => {
+    const { data } = await apiClient.get<User>("/users/me");
+    return data;
+  },
+  login: async (phone: string, password: string) => {
+    const { data } = await apiClient.post<{ user: User; token: string }>(
+      "/auth/login",
+      { phone: phone.trim(), password },
+    );
+    return data;
+  },
+  register: async (payload) => {
+    const { data } = await apiClient.post<{ user: User; token: string }>(
+      "/auth/register",
+      payload,
+    );
+    return data;
+  },
+  updateProfile: async (payload: Partial<User>) => {
+    const { data } = await apiClient.put<User>("/users/me", {
+      name: payload.name,
+      avatar_url: payload.avatar,
+      district: payload.location?.district,
+      address: payload.location?.address,
+      lat: payload.location?.lat,
+      lng: payload.location?.lng,
+    });
+    return data;
+  },
+  getDistricts: async () => {
+    const { data } = await apiClient.get<string[]>("/users/districts");
+    return data;
+  },
+};
+
+export const usersApi = USE_MOCKS ? mockUsersApi : realUsersApi;

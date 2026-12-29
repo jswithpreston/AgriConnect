@@ -39,4 +39,15 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# env files (keep the examples)
 .env
+.env.*
+!.env.example
+backend/.env
+backend/dist/
+
+# local tooling
+.claude/settings.local.json
+graphify-out/
+coverage/

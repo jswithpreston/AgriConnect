@@ -6,17 +6,22 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Image,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import theme from "../theme";
 import Button from "../components/Button";
 import Input from "../components/Input";
 import { listingsApi } from "../api/listings";
+import { USE_MOCKS } from "../config";
+import { useAuthStore } from "../stores/useAuthStore";
+import type { RootScreenProps } from "../navigation/types";
 
-interface CreateListingScreenProps {
-  navigation: any;
-}
+const MAX_PHOTOS = 4;
 
 const CROPS = [
   "Matooke",
@@ -32,10 +37,12 @@ const CROPS = [
 ];
 const UNITS = ["bags (100kg)", "bags (50kg)", "bunches", "kg", "tonnes"];
 
-const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
+const CreateListingScreen: React.FC<RootScreenProps<"CreateListing">> = ({
   navigation,
 }) => {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const district = useAuthStore((s) => s.user?.location.district);
   const [crop, setCrop] = useState("");
   const [variety, setVariety] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -43,32 +50,82 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
   const [price, setPrice] = useState("");
   const [quality, setQuality] = useState<"A" | "B" | "C">("B");
   const [description, setDescription] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
 
-  const handlePublish = async () => {
-    if (!crop || !quantity || !price) {
-      Alert.alert("Missing Info", "Please fill in Crop, Quantity, and Price.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await listingsApi.create({
+  const publishMutation = useMutation({
+    mutationFn: async (payload: {
+      quantity: number;
+      price: number;
+    }) => {
+      const created = await listingsApi.create({
         crop,
         variety,
-        quantity: parseInt(quantity),
+        quantity: payload.quantity,
         unit,
-        price: parseInt(price),
+        price: payload.price,
+        pricePer: unit,
         quality,
         description,
+        harvestDate: new Date().toISOString(),
+        images: USE_MOCKS ? photos : [],
+        ...(district
+          ? { location: { lat: 0, lng: 0, district, state: "" } }
+          : {}),
       });
-      Alert.alert("Success", "Listing published successfully!", [
-        { text: "OK", onPress: () => navigation.goBack() },
-      ]);
-    } catch (err) {
-      Alert.alert("Error", "Failed to publish listing.");
-    } finally {
-      setIsSubmitting(false);
+      let uploadFailed = false;
+      if (!USE_MOCKS && created) {
+        for (const uri of photos) {
+          try {
+            await listingsApi.uploadImage(created.id, uri);
+          } catch {
+            uploadFailed = true;
+          }
+        }
+      }
+      return { created, uploadFailed };
+    },
+    onSuccess: ({ uploadFailed }) => {
+      queryClient.invalidateQueries({ queryKey: ["listings"] });
+      queryClient.invalidateQueries({ queryKey: ["farmerListings"] });
+      queryClient.invalidateQueries({ queryKey: ["trendingCrops"] });
+      Alert.alert(
+        t("common.success"),
+        uploadFailed ? t("listing.photoUploadFailed") : t("listing.published"),
+        [{ text: t("common.ok"), onPress: () => navigation.goBack() }],
+      );
+    },
+    onError: () => Alert.alert(t("common.error"), t("listing.publishFailed")),
+  });
+
+  const pickPhoto = async () => {
+    if (photos.length >= MAX_PHOTOS) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(t("common.error"), t("listing.permissionPhotos"));
+      return;
     }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.7,
+      allowsMultipleSelection: false,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setPhotos((prev) => [...prev, result.assets[0].uri]);
+    }
+  };
+
+  const handlePublish = () => {
+    if (!crop || !quantity.trim() || !price.trim()) {
+      Alert.alert(t("listing.missingInfo"), t("listing.missingInfoMsg"));
+      return;
+    }
+    const q = Number(quantity);
+    const p = Number(price);
+    if (!Number.isFinite(q) || !Number.isFinite(p) || q <= 0 || p <= 0) {
+      Alert.alert(t("listing.missingInfo"), t("listing.invalidNumber"));
+      return;
+    }
+    publishMutation.mutate({ quantity: q, price: p });
   };
 
   return (
@@ -78,10 +135,12 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
           activeOpacity={0.7}
           onPress={() => navigation.goBack()}
           hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.close")}
         >
           <Ionicons name="close" size={28} color={theme.colors.gray800} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Create Listing</Text>
+        <Text style={styles.headerTitle}>{t("listing.create")}</Text>
         <View style={{ width: 28 }} />
       </View>
 
@@ -89,24 +148,50 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        {/* Mock Image Upload */}
-        <TouchableOpacity activeOpacity={0.7} style={styles.imageUploadBox}>
-          <MaterialCommunityIcons
-            name="camera-plus-outline"
-            size={32}
-            color={theme.colors.gray400}
-          />
-          <Text style={styles.imageUploadText}>Add Photos (Optional)</Text>
-        </TouchableOpacity>
+        {/* Photos */}
+        <View style={styles.photoRow}>
+          {photos.map((uri) => (
+            <View key={uri} style={styles.photoThumbWrap}>
+              <Image source={{ uri }} style={styles.photoThumb} />
+              <TouchableOpacity
+                style={styles.photoRemove}
+                onPress={() => setPhotos((prev) => prev.filter((u) => u !== uri))}
+                accessibilityRole="button"
+                accessibilityLabel={t("listing.removePhoto")}
+              >
+                <Ionicons name="close-circle" size={22} color={theme.colors.error} />
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+        {photos.length < MAX_PHOTOS && (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            style={styles.imageUploadBox}
+            onPress={pickPhoto}
+            accessibilityRole="button"
+            accessibilityLabel={t("listing.addPhotosOptional")}
+          >
+            <MaterialCommunityIcons
+              name="camera-plus-outline"
+              size={32}
+              color={theme.colors.gray400}
+            />
+            <Text style={styles.imageUploadText}>{t("listing.addPhotosOptional")}</Text>
+          </TouchableOpacity>
+        )}
 
         {/* Crop Selection */}
-        <Text style={styles.sectionLabel}>Select Crop *</Text>
+        <Text style={styles.sectionLabel}>{t("listing.selectCropLabel")}</Text>
         <View style={styles.chipGrid}>
           {CROPS.map((c) => (
             <TouchableOpacity
               key={c}
               activeOpacity={0.7}
               onPress={() => setCrop(c)}
+              accessibilityRole="button"
+              accessibilityLabel={c}
+              accessibilityState={{ selected: crop === c }}
               style={[styles.chip, crop === c && styles.chipActive]}
             >
               <Text
@@ -119,7 +204,7 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
         </View>
 
         <Input
-          label="Variety"
+          label={t("listing.varietyLabel")}
           value={variety}
           onChangeText={setVariety}
           placeholder="e.g. East African Highland"
@@ -128,7 +213,7 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
             <Input
-              label="Quantity *"
+              label={t("listing.quantityLabel")}
               value={quantity}
               onChangeText={setQuantity}
               placeholder="e.g. 50"
@@ -136,12 +221,15 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
             />
           </View>
           <View style={{ flex: 1, marginLeft: theme.spacing.md }}>
-            <Text style={styles.sectionLabel}>Unit</Text>
+            <Text style={styles.sectionLabel}>{t("listing.unit")}</Text>
             {UNITS.map((u) => (
               <TouchableOpacity
                 key={u}
                 activeOpacity={0.7}
                 onPress={() => setUnit(u)}
+                accessibilityRole="button"
+                accessibilityLabel={u}
+                accessibilityState={{ selected: unit === u }}
                 style={[
                   styles.unitButton,
                   unit === u && styles.unitButtonActive,
@@ -158,7 +246,7 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
         </View>
 
         <Input
-          label="Price per unit (USh) *"
+          label={t("listing.pricePerUnit")}
           value={price}
           onChangeText={setPrice}
           placeholder="e.g. 25000"
@@ -166,13 +254,16 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
         />
 
         {/* Quality Selector */}
-        <Text style={styles.sectionLabel}>Quality Grade *</Text>
+        <Text style={styles.sectionLabel}>{t("listing.qualityLabel")}</Text>
         <View style={styles.qualityRow}>
           {(["A", "B", "C"] as const).map((q) => (
             <TouchableOpacity
               key={q}
               activeOpacity={0.7}
               onPress={() => setQuality(q)}
+              accessibilityRole="button"
+              accessibilityLabel={`Grade ${q}`}
+              accessibilityState={{ selected: quality === q }}
               style={[
                 styles.qualityCard,
                 quality === q && styles.qualityCardActive,
@@ -180,26 +271,26 @@ const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
             >
               <Text style={styles.qualityGrade}>{q}</Text>
               <Text style={styles.qualityDesc}>
-                {q === "A" ? "Premium" : q === "B" ? "Standard" : "Economy"}
+                {q === "A" ? t("listing.premium") : q === "B" ? t("listing.standard") : t("listing.economy")}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
         <Input
-          label="Description"
+          label={t("listing.description")}
           value={description}
           onChangeText={setDescription}
-          placeholder="Tell buyers about your crop..."
+          placeholder={t("listing.descriptionPlaceholder")}
           multiline
           numberOfLines={4}
           containerStyle={{ height: 120 }}
         />
 
         <Button
-          title="Publish Listing"
+          title={t("listing.publish")}
           onPress={handlePublish}
-          loading={isSubmitting}
+          loading={publishMutation.isPending}
           fullWidth
           size="lg"
         />
@@ -236,6 +327,10 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.xxl,
     backgroundColor: theme.colors.gray50,
   },
+  photoRow: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  photoThumbWrap: { width: 80, height: 80 },
+  photoThumb: { width: 80, height: 80, borderRadius: theme.borderRadius.md },
+  photoRemove: { position: "absolute", top: -6, right: -6 },
   imageUploadText: {
     ...theme.typography.bodyMedium,
     color: theme.colors.gray400,

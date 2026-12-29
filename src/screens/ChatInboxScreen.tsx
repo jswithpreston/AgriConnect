@@ -14,6 +14,8 @@ import Badge from "../components/Badge";
 import LoadingScreen from "../components/LoadingScreen";
 import EmptyState from "../components/EmptyState";
 import { useConversations } from "../hooks/useChat";
+import { useAuthStore } from "../stores/useAuthStore";
+import { useTranslation } from "react-i18next";
 
 interface ChatInboxScreenProps {
   navigation: any;
@@ -29,6 +31,8 @@ const formatTime = (timestamp: string): string => {
 };
 
 const ChatInboxScreen: React.FC<ChatInboxScreenProps> = ({ navigation }) => {
+  const { t } = useTranslation();
+  const userId = useAuthStore((s) => s.user?.id);
   const { data: conversations, isLoading } = useConversations();
 
   if (isLoading) return <LoadingScreen />;
@@ -37,26 +41,26 @@ const ChatInboxScreen: React.FC<ChatInboxScreenProps> = ({ navigation }) => {
     navigation.navigate("ChatThread", {
       conversationId: conversation.id,
       recipientName: conversation.participants.find(
-        (p: any) => p.id !== "current_user",
+        (p: any) => p.id !== userId,
       )?.name,
     });
   };
 
   const renderConversation = ({ item }: any) => {
-    const otherUser = item.participants.find(
-      (p: any) => p.id !== "current_user",
-    );
+    const otherUser = item.participants.find((p: any) => p.id !== userId);
 
     return (
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={() => handlePress(item)}
         style={styles.card}
+        accessibilityRole="button"
+        accessibilityLabel={`${otherUser?.name ?? t("chat.user")}${item.lastMessage ? ", " + item.lastMessage.text : ""}`}
       >
         <Avatar
-          name={otherUser?.name || "User"}
+          name={otherUser?.name || t("chat.user")}
           size={52}
-          showOnline
+          showOnline={!!otherUser?.isOnline}
           isOnline={otherUser?.isOnline}
         />
         <View style={styles.content}>
@@ -64,12 +68,14 @@ const ChatInboxScreen: React.FC<ChatInboxScreenProps> = ({ navigation }) => {
             <Text style={styles.name} numberOfLines={1}>
               {otherUser?.name}
             </Text>
-            <Text style={styles.time}>
-              {formatTime(item.lastMessage.timestamp)}
-            </Text>
+            {item.lastMessage && (
+              <Text style={styles.time}>
+                {formatTime(item.lastMessage.timestamp)}
+              </Text>
+            )}
           </View>
           <Text style={styles.message} numberOfLines={1}>
-            {item.lastMessage.text}
+            {item.lastMessage?.text ?? ""}
           </Text>
           {item.listing && (
             <View style={styles.listingContext}>
@@ -96,7 +102,7 @@ const ChatInboxScreen: React.FC<ChatInboxScreenProps> = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Messages</Text>
+        <Text style={styles.title}>{t("chat.title")}</Text>
       </View>
       <FlatList
         data={conversations}
@@ -112,8 +118,8 @@ const ChatInboxScreen: React.FC<ChatInboxScreenProps> = ({ navigation }) => {
                 color={theme.colors.gray300}
               />
             }
-            title="No messages yet"
-            description="Start a conversation by contacting a farmer or buyer from a listing."
+            title={t("chat.noMessages")}
+            description={t("chat.noMessagesDesc")}
           />
         }
       />

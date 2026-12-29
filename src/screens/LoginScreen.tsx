@@ -16,12 +16,15 @@ import Button from "../components/Button";
 import Input from "../components/Input";
 import { useLogin } from "../hooks/useAuth";
 import { DEMO_ACCOUNTS } from "../constants/demoCredentials";
+import { DEMO_ENABLED } from "../config";
+import { useTranslation } from "react-i18next";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { AuthStackParamList } from "../navigation/types";
 
-interface LoginScreenProps {
-  navigation: any;
-}
+type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, "Login">;
 
 const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -30,15 +33,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
 
   const handleLogin = () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert("Missing Fields", "Please enter your email and password.");
+      Alert.alert(t("auth.missingFields"), t("auth.enterCredentials"));
       return;
     }
     loginMutation.mutate(
       { phone: email.trim(), password, role },
       {
-        onSuccess: () => navigation.replace("Main"),
         onError: () =>
-          Alert.alert("Login Failed", "Invalid credentials. Try a demo account below."),
+          Alert.alert(t("auth.loginFailed"), t("auth.invalidCredentials")),
       },
     );
   };
@@ -50,7 +52,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     setRole(account.role);
     loginMutation.mutate(
       { phone: account.email, password: account.password, role: account.role },
-      { onSuccess: () => navigation.replace("Main") },
+      {
+        onError: () =>
+          Alert.alert(t("auth.loginFailed"), t("auth.invalidCredentials")),
+      },
     );
   };
 
@@ -72,60 +77,66 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
               size={56}
               color={theme.colors.primary}
             />
-            <Text style={styles.appName}>AgriConnect</Text>
-            <Text style={styles.appSubtext}>Uganda's Farm to Market</Text>
+            <Text style={styles.appName}>{t("common.appName")}</Text>
+            <Text style={styles.appSubtext}>{t("auth.subtitle")}</Text>
           </View>
 
+          {DEMO_ENABLED && (
+            <>
           {/* Demo Banner */}
-          <View style={styles.demoBanner}>
-            <Ionicons
-              name="flash"
-              size={16}
-              color={theme.colors.primary}
-            />
-            <Text style={styles.demoTitle}>Demo Mode Active</Text>
-          </View>
+              <View style={styles.demoBanner}>
+                <Ionicons
+                  name="flash"
+                  size={16}
+                  color={theme.colors.primary}
+                />
+                <Text style={styles.demoTitle}>{t("auth.demoMode")}</Text>
+              </View>
 
-          {/* Demo Quick Login Buttons */}
-          <View style={styles.demoSection}>
-            <Text style={styles.demoSectionLabel}>Quick Demo Login</Text>
-            <View style={styles.demoButtons}>
-              {DEMO_ACCOUNTS.map((account, i) => (
-                <TouchableOpacity
-                  key={account.email}
-                  activeOpacity={0.8}
-                  style={[
-                    styles.demoCard,
-                    account.role === "farmer"
-                      ? styles.demoCardFarmer
-                      : styles.demoCardBuyer,
-                  ]}
-                  onPress={() => handleDemoLogin(i)}
-                  disabled={loginMutation.isPending}
-                >
-                  <MaterialCommunityIcons
-                    name={account.role === "farmer" ? "tractor" : "cart-outline"}
-                    size={28}
-                    color={
-                      account.role === "farmer"
-                        ? theme.colors.primary
-                        : theme.colors.secondary
-                    }
-                  />
-                  <Text style={styles.demoCardLabel}>{account.label}</Text>
-                  <Text style={styles.demoCardEmail}>{account.email}</Text>
-                  <Text style={styles.demoCardPass}>pw: {account.password}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
+              {/* Demo Quick Login Buttons */}
+              <View style={styles.demoSection}>
+                <Text style={styles.demoSectionLabel}>{t("auth.quickDemo")}</Text>
+                <View style={styles.demoButtons}>
+                  {DEMO_ACCOUNTS.map((account, i) => (
+                    <TouchableOpacity
+                      key={account.email}
+                      activeOpacity={0.8}
+                      style={[
+                        styles.demoCard,
+                        account.role === "farmer"
+                          ? styles.demoCardFarmer
+                          : styles.demoCardBuyer,
+                      ]}
+                      onPress={() => handleDemoLogin(i)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("auth.demoLogin", { label: account.label })}
+                      disabled={loginMutation.isPending}
+                    >
+                      <MaterialCommunityIcons
+                        name={account.role === "farmer" ? "tractor" : "cart-outline"}
+                        size={28}
+                        color={
+                          account.role === "farmer"
+                            ? theme.colors.primary
+                            : theme.colors.secondary
+                        }
+                      />
+                      <Text style={styles.demoCardLabel}>{account.label}</Text>
+                      <Text style={styles.demoCardEmail}>{account.email}</Text>
+                      <Text style={styles.demoCardPass}>pw: {account.password}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
 
-          {/* Divider */}
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or login manually</Text>
-            <View style={styles.dividerLine} />
-          </View>
+              {/* Divider */}
+              <View style={styles.divider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>{t("auth.orManual")}</Text>
+                <View style={styles.dividerLine} />
+              </View>
+            </>
+          )}
 
           {/* Role Selector */}
           <View style={styles.roleContainer}>
@@ -135,6 +146,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
                 activeOpacity={0.7}
                 style={[styles.roleCard, role === r && styles.roleCardActive]}
                 onPress={() => setRole(r)}
+                accessibilityRole="radio"
+                accessibilityLabel={t(`auth.${r}`)}
+                accessibilityState={{ selected: role === r }}
               >
                 <MaterialCommunityIcons
                   name={r === "farmer" ? "tractor" : "cart-outline"}
@@ -149,7 +163,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
                     role === r && styles.roleLabelActive,
                   ]}
                 >
-                  {r.charAt(0).toUpperCase() + r.slice(1)}
+                  {t(`auth.${r}`)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -158,21 +172,25 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           {/* Form */}
           <View style={styles.form}>
             <Input
-              label="Email"
+              label={t("auth.email")}
               value={email}
               onChangeText={setEmail}
-              placeholder="farmer@demo.com"
+              placeholder={t("auth.emailPlaceholder")}
               keyboardType="email-address"
               autoCapitalize="none"
             />
             <Input
-              label="Password"
+              label={t("auth.password")}
               value={password}
               onChangeText={setPassword}
-              placeholder="demo123"
+              placeholder={t("auth.passwordPlaceholder")}
               secureTextEntry={!showPassword}
               rightIcon={
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? t("common.hidePassword") : t("common.showPassword")}
+                >
                   <Ionicons
                     name={showPassword ? "eye-off-outline" : "eye-outline"}
                     size={24}
@@ -182,7 +200,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
               }
             />
             <Button
-              title="Login"
+              title={t("auth.loginTitle")}
               onPress={handleLogin}
               disabled={loginMutation.isPending}
               loading={loginMutation.isPending}
@@ -195,10 +213,12 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             activeOpacity={0.7}
             onPress={() => navigation.navigate("Register")}
             style={styles.registerLink}
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.createAccount")}
           >
             <Text style={styles.registerText}>
-              New here?{" "}
-              <Text style={styles.registerHighlight}>Create Account</Text>
+              {t("auth.newAccount")}{" "}
+              <Text style={styles.registerHighlight}>{t("auth.createAccount")}</Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>

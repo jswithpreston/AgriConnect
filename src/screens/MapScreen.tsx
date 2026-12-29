@@ -120,6 +120,8 @@ const MapScreen: React.FC<MapScreenProps> = ({ navigation }) => {
                 <TouchableOpacity
                   activeOpacity={0.7}
                   style={styles.calloutButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="View listing details"
                   onPress={() =>
                     navigation.navigate("ListingDetail", { id: listing.id })
                   }
@@ -137,6 +139,8 @@ const MapScreen: React.FC<MapScreenProps> = ({ navigation }) => {
         <TouchableOpacity
           activeOpacity={0.7}
           style={styles.button}
+          accessibilityRole="button"
+          accessibilityLabel="Fit all listings on map"
           onPress={() => {
             if (listings && listings.length > 0 && mapRef.current) {
               const coordinates = listings.map((l) => ({
@@ -156,6 +160,8 @@ const MapScreen: React.FC<MapScreenProps> = ({ navigation }) => {
         <TouchableOpacity
           activeOpacity={0.7}
           style={styles.button}
+          accessibilityRole="button"
+          accessibilityLabel="Reset map view"
           onPress={() => {
             mapRef.current?.animateToRegion(defaultRegion, 500);
           }}
@@ -174,7 +180,11 @@ const MapScreen: React.FC<MapScreenProps> = ({ navigation }) => {
                 {selectedListing.variety}
               </Text>
             </View>
-            <TouchableOpacity onPress={() => setSelectedListing(null)}>
+            <TouchableOpacity
+              onPress={() => setSelectedListing(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close details"
+            >
               <Ionicons name="close" size={24} color={theme.colors.gray500} />
             </TouchableOpacity>
           </View>

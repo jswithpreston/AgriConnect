@@ -23,6 +23,8 @@ interface ButtonProps {
   style?: ViewStyle;
   textStyle?: TextStyle;
   fullWidth?: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 const Button: React.FC<ButtonProps> = memo(
@@ -37,6 +39,8 @@ const Button: React.FC<ButtonProps> = memo(
     style,
     textStyle,
     fullWidth = false,
+    accessibilityLabel,
+    accessibilityHint,
   }) => {
     const isDisabled = disabled || loading;
 
@@ -98,6 +102,10 @@ const Button: React.FC<ButtonProps> = memo(
       <TouchableOpacity
         onPress={onPress}
         disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: isDisabled, busy: loading }}
         activeOpacity={isDisabled ? 1 : 0.7}
         style={[
           styles.container,

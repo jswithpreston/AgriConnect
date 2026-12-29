@@ -54,6 +54,8 @@ const Input = forwardRef<TextInput, InputProps>(
               rightIcon ? styles.inputWithRightIcon : undefined,
               inputStyle,
             ]}
+            accessibilityLabel={props.accessibilityLabel ?? label}
+            accessibilityHint={props.accessibilityHint ?? error ?? hint}
             placeholderTextColor={theme.colors.gray400}
             underlineColorAndroid="transparent"
             {...props}

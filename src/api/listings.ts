@@ -1,9 +1,11 @@
 import { CropListing, FilterState } from "../types";
 import { MOCK_LISTINGS, MOCK_TRENDING_CROPS } from "../constants/mockData";
+import { apiClient } from "./client";
+import { USE_MOCKS } from "../config";
 
-const delay = (ms = 400) => new Promise((res) => setTimeout(res, ms));
+const delay = (ms = 400) => new Promise<void>((res) => setTimeout(res, ms));
 
-export const listingsApi = {
+const mockListingsApi = {
   getAll: async (filters?: Partial<FilterState>): Promise<CropListing[]> => {
     await delay();
     let results = [...MOCK_LISTINGS];
@@ -98,3 +100,74 @@ export const listingsApi = {
     return MOCK_TRENDING_CROPS;
   },
 };
+
+const realListingsApi: typeof mockListingsApi & {
+  uploadImage: (id: string, uri: string) => Promise<CropListing>;
+} = {
+  getAll: async (filters?: Partial<FilterState>) => {
+    const params: Record<string, string | number | boolean> = {};
+    if (filters?.crop) params.crop = filters.crop;
+    if (filters?.quality) params.quality = filters.quality;
+    if (filters?.district) params.district = filters.district;
+    if (filters?.minPrice != null) params.minPrice = filters.minPrice;
+    if (filters?.maxPrice != null) params.maxPrice = filters.maxPrice;
+    if (filters?.isAvailable !== undefined) params.isAvailable = filters.isAvailable;
+    if (filters?.sortBy) params.sortBy = filters.sortBy;
+    const { data } = await apiClient.get<CropListing[]>("/listings", { params });
+    return data;
+  },
+  getById: async (id: string) => {
+    try {
+      const { data } = await apiClient.get<CropListing>(`/listings/${id}`);
+      return data;
+    } catch (e: any) {
+      if (e?.response?.status === 404) return null;
+      throw e;
+    }
+  },
+  getByFarmer: async (farmerId: string) => {
+    const { data } = await apiClient.get<CropListing[]>(`/listings/farmer/${farmerId}`);
+    return data;
+  },
+  create: async (payload: Partial<CropListing>) => {
+    const { data } = await apiClient.post<CropListing>("/listings", {
+      crop: payload.crop,
+      variety: payload.variety,
+      quantity: payload.quantity,
+      unit: payload.unit,
+      price: payload.price,
+      pricePer: payload.pricePer,
+      quality: payload.quality,
+      harvestDate: payload.harvestDate,
+      description: payload.description,
+      district: payload.location?.district,
+    });
+    return data;
+  },
+  getTrendingCrops: async () => {
+    const { data } = await apiClient.get<{ crop: string; count: number }[]>(
+      "/listings/trending",
+    );
+    return data;
+  },
+  uploadImage: async (id: string, uri: string) => {
+    const form = new FormData();
+    const name = uri.split("/").pop() || "photo.jpg";
+    const ext = name.split(".").pop()?.toLowerCase();
+    const type = ext === "png" ? "image/png" : "image/jpeg";
+    form.append("image", { uri, name, type } as any);
+    const { data } = await apiClient.post<CropListing>(
+      `/listings/${id}/image`,
+      form,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    return data;
+  },
+};
+
+export const listingsApi = USE_MOCKS
+  ? {
+      ...mockListingsApi,
+      uploadImage: async (_id: string, _uri: string): Promise<CropListing | null> => null,
+    }
+  : realListingsApi;

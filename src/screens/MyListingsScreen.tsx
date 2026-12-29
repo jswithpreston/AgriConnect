@@ -9,8 +9,10 @@ import ErrorState from "../components/ErrorState";
 import EmptyState from "../components/EmptyState";
 import { useFarmerListings } from "../hooks/useListings";
 import { CropListing } from "../types";
+import { useTranslation } from "react-i18next";
 
 const MyListingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<"all" | "active" | "sold">("all");
   const { data: listings, isLoading, error, refetch } = useFarmerListings();
 
@@ -26,17 +28,29 @@ const MyListingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>My Listings</Text>
-        <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate("CreateListing")}>
+        <Text style={styles.title}>{t("listing.myListings")}</Text>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={() => navigation.navigate("CreateListing")}
+          accessibilityRole="button"
+          accessibilityLabel={t("listing.addListing")}
+        >
           <Ionicons name="add" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
 
       <View style={styles.tabs}>
         {(["all", "active", "sold"] as const).map((tab) => (
-          <TouchableOpacity key={tab} style={[styles.tab, filter === tab && styles.tabActive]} onPress={() => setFilter(tab)}>
+          <TouchableOpacity
+            key={tab}
+            style={[styles.tab, filter === tab && styles.tabActive]}
+            onPress={() => setFilter(tab)}
+            accessibilityRole="tab"
+            accessibilityLabel={t(`listing.${tab === "all" ? "all" : tab === "active" ? "active" : "soldFilter"}`)}
+            accessibilityState={{ selected: filter === tab }}
+          >
             <Text style={[styles.tabText, filter === tab && styles.tabTextActive]}>
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              {t(`listing.${tab === "all" ? "all" : tab === "active" ? "active" : "soldFilter"}`)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -50,9 +64,9 @@ const MyListingsScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
         ListEmptyComponent={
           <EmptyState
             icon={<MaterialCommunityIcons name="clipboard-text-off-outline" size={48} color={theme.colors.gray300} />}
-            title="No listings yet"
-            description="Tap + to add your first crop listing."
-            actionLabel="Add Listing"
+            title={t("listing.noListings")}
+            description={t("listing.addListingHint")}
+            actionLabel={t("listing.addListing")}
             onAction={() => navigation.navigate("CreateListing")}
           />
         }

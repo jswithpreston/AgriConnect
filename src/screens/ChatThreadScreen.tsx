@@ -17,16 +17,19 @@ import ChatBubble from "../components/ChatBubble";
 import LoadingScreen from "../components/LoadingScreen";
 import { useMessages, useSendMessage } from "../hooks/useChat";
 import { useAuthStore } from "../stores/useAuthStore";
+import { useTranslation } from "react-i18next";
+import type { RootScreenProps } from "../navigation/types";
 
-interface ChatThreadScreenProps {
-  navigation: any;
-  route: any;
-}
-
-const ChatThreadScreen: React.FC<ChatThreadScreenProps> = ({ route }) => {
+const ChatThreadScreen: React.FC<RootScreenProps<"ChatThread">> = ({
+  route,
+  navigation,
+}) => {
+  const { t } = useTranslation();
   const { conversationId, recipientName } = route.params;
   const [text, setText] = useState("");
+  const [sendError, setSendError] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const user = useAuthStore((s) => s.user);
 
   const { data: messages, isLoading } = useMessages(conversationId);
@@ -34,32 +37,56 @@ const ChatThreadScreen: React.FC<ChatThreadScreenProps> = ({ route }) => {
 
   useEffect(() => {
     if (messages?.length) {
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
+      scrollTimer.current = setTimeout(
+        () => flatListRef.current?.scrollToEnd({ animated: true }),
+        100,
+      );
     }
+    return () => {
+      if (scrollTimer.current) clearTimeout(scrollTimer.current);
+    };
   }, [messages]);
 
   const handleSend = () => {
-    if (!text.trim()) return;
-    sendMessageMutation.mutate({ conversationId, text: text.trim() });
-    setText("");
+    const trimmed = text.trim();
+    if (!trimmed || sendMessageMutation.isPending) return;
+    setSendError(false);
+    sendMessageMutation.mutate(
+      { conversationId, text: trimmed },
+      {
+        // Only clear the input once the server accepted the message.
+        onSuccess: () => setText(""),
+        onError: () => setSendError(true),
+      },
+    );
   };
 
   if (isLoading) return <LoadingScreen />;
 
+  const canSend = !!text.trim() && !sendMessageMutation.isPending;
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <Avatar name={recipientName || "User"} size={36} />
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel={t("chat.back")}
+          hitSlop={10}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={24} color={theme.colors.gray800} />
+        </TouchableOpacity>
+        <Avatar name={recipientName || t("chat.user")} size={36} />
         <View style={styles.headerInfo}>
-          <Text style={styles.headerName}>{recipientName || "User"}</Text>
-          <Text style={styles.headerStatus}>Online</Text>
+          <Text style={styles.headerName}>{recipientName || t("chat.user")}</Text>
         </View>
       </View>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === "android" ? undefined : "padding"}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardView}
-        keyboardVerticalOffset={90}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
       >
         <FlatList
           ref={flatListRef}
@@ -70,30 +97,41 @@ const ChatThreadScreen: React.FC<ChatThreadScreenProps> = ({ route }) => {
           )}
           contentContainerStyle={styles.messagesList}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         />
-      </KeyboardAvoidingView>
 
-      <View style={styles.inputBar}>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            style={styles.input}
-            value={text}
-            onChangeText={setText}
-            placeholder="Type a message..."
-            placeholderTextColor={theme.colors.gray400}
-            multiline
-            maxLength={500}
-          />
+        {sendError && (
+          <Text style={styles.errorText} accessibilityRole="alert">
+            {t("chat.sendFailed")}
+          </Text>
+        )}
+
+        <View style={styles.inputBar}>
+          <View style={styles.inputWrapper}>
+            <TextInput
+              style={styles.input}
+              value={text}
+              onChangeText={setText}
+              placeholder={t("chat.typeMessage")}
+              accessibilityLabel={t("chat.typeMessage")}
+              placeholderTextColor={theme.colors.gray400}
+              multiline
+              maxLength={500}
+            />
+          </View>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={handleSend}
+            disabled={!canSend}
+            accessibilityRole="button"
+            accessibilityLabel={t("chat.send")}
+            accessibilityState={{ disabled: !canSend, busy: sendMessageMutation.isPending }}
+            style={[styles.sendButton, canSend ? styles.sendActive : styles.sendInactive]}
+          >
+            <Ionicons name="send" size={20} color={canSend ? "#fff" : theme.colors.gray400} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={handleSend}
-          disabled={!text.trim()}
-          style={[styles.sendButton, text.trim() ? styles.sendActive : styles.sendInactive]}
-        >
-          <Ionicons name="send" size={20} color={text.trim() ? "#fff" : theme.colors.gray400} />
-        </TouchableOpacity>
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -109,9 +147,15 @@ const styles = StyleSheet.create({
     borderBottomColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
+  backButton: { marginRight: theme.spacing.md },
   headerInfo: { marginLeft: theme.spacing.md },
+  errorText: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.error,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.xs,
+  },
   headerName: { ...theme.typography.labelLarge, color: theme.colors.gray900 },
-  headerStatus: { ...theme.typography.bodySmall, color: theme.colors.online },
   keyboardView: { flex: 1 },
   messagesList: {
     paddingHorizontal: theme.spacing.lg,

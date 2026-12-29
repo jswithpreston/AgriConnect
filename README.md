@@ -2,7 +2,7 @@
 
 A mobile marketplace that connects farmers in Uganda directly with buyers. Farmers list their crops; buyers search, compare and message them, with no middleman taking a cut.
 
-> **Status:** working demo build (Android). Data is mocked so anyone can try it without a backend. A Node + Supabase backend is in `backend/`.
+> **Status:** working demo build (Android). Without `EXPO_PUBLIC_API_URL` the app runs on mock data. The app is coded against the Node + Supabase backend in `backend/`, but that integration has not been run end to end yet. See [docs/STATUS.md](docs/STATUS.md).
 
 ## Features
 
@@ -16,16 +16,16 @@ A mobile marketplace that connects farmers in Uganda directly with buyers. Farme
 
 ## Tech stack
 
-React Native (Expo SDK 54) · TypeScript · React Navigation · Zustand · TanStack Query · React Hook Form · react-native-maps · i18next · Node.js + Supabase backend
+React Native (Expo SDK 54) · TypeScript · React Navigation · Zustand · TanStack Query · react-native-maps · i18next · Node.js + Supabase backend
 
 ## Run it
 
 ```bash
-npm install
-npx expo start
+pnpm install
+pnpm start
 ```
 
-Demo accounts: `farmer@demo.com` / `demo123` and `buyer@demo.com` / `demo123` (or tap the one-tap login buttons).
+Demo accounts (mock mode / dev builds only): see [docs/DEMO_CREDENTIALS.md](docs/DEMO_CREDENTIALS.md). To use the real backend, follow [docs/SETUP.md](docs/SETUP.md).
 
 ## Project structure
 
@@ -42,7 +42,7 @@ docs/           setup, build and feature notes
 
 ## Roadmap
 
-- Connect the app to the live backend
+- Verify the app against a live backend (see STATUS)
 - Translations for Lango and Luo
 - Mobile money payments
 

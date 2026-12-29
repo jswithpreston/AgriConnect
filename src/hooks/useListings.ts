@@ -4,7 +4,13 @@ import { useFilterStore } from "../stores/useFilterStore";
 import { useAuthStore } from "../stores/useAuthStore";
 
 export const useListings = () => {
-  const filters = useFilterStore();
+  const crop = useFilterStore((s) => s.crop);
+  const minPrice = useFilterStore((s) => s.minPrice);
+  const maxPrice = useFilterStore((s) => s.maxPrice);
+  const quality = useFilterStore((s) => s.quality);
+  const sortBy = useFilterStore((s) => s.sortBy);
+  const district = useFilterStore((s) => s.district);
+  const filters = { crop, minPrice, maxPrice, quality, sortBy, district };
 
   return useQuery({
     queryKey: ["listings", filters],

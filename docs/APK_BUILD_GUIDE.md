@@ -21,6 +21,17 @@ eas login
 eas build:configure
 ```
 
+### Configure build variables first
+
+A release APK cannot reach `localhost`. Set these once (EAS dashboard or CLI):
+
+```bash
+eas env:create --name EXPO_PUBLIC_API_URL --value https://your-backend.example.com/api --environment preview --visibility plaintext
+eas env:create --name GOOGLE_MAPS_API_KEY --value <key> --environment preview --visibility secret
+```
+
+The API URL must be `https`. Restrict the Google Maps key in Google Cloud to the package name `com.prestonmunu.smartagri` and your build's SHA-1, and to the Maps SDK for Android. The key is read by `app.config.js`; it is not stored in git.
+
 ### Build APK (Android)
 
 ```bash

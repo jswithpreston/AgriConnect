@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { User } from "../types";
+import { secureStorage } from "./secureStorage";
 
 interface AuthState {
   user: User | null;
@@ -9,12 +9,14 @@ interface AuthState {
   isAuthenticated: boolean;
   isOnboarded: boolean;
   isLoading: boolean;
+  hasHydrated: boolean;
 
   setAuth: (user: User, token: string) => void;
   setUser: (user: User) => void;
   setOnboarded: () => void;
   logout: () => void;
   setLoading: (loading: boolean) => void;
+  setHasHydrated: (value: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -25,6 +27,7 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isOnboarded: false,
       isLoading: false,
+      hasHydrated: false,
 
       setAuth: (user, token) =>
         set({ user, token, isAuthenticated: true, isLoading: false }),
@@ -41,17 +44,24 @@ export const useAuthStore = create<AuthState>()(
         }),
 
       setLoading: (isLoading) => set({ isLoading }),
+      setHasHydrated: (hasHydrated) => set({ hasHydrated }),
     }),
     {
       name: "auth-storage",
-      // This one-liner handles all the async/await logic for you!
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => secureStorage),
       partialize: (state) => ({
         user: state.user,
         token: state.token,
         isAuthenticated: state.isAuthenticated,
         isOnboarded: state.isOnboarded,
       }),
+      onRehydrateStorage: () => (state, error) => {
+        if (error) {
+          // Corrupt/unreadable storage: fall through to a logged-out state.
+          useAuthStore.getState().logout();
+        }
+        (state ?? useAuthStore.getState()).setHasHydrated(true);
+      },
     },
   ),
 );

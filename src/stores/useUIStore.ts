@@ -3,11 +3,11 @@ import { create } from "zustand";
 interface UIState {
   selectedListingId: string | null;
   isBottomSheetOpen: boolean;
-  language: "en" | "hi";
+  language: "en";
 
   setSelectedListingId: (id: string | null) => void;
   setBottomSheetOpen: (open: boolean) => void;
-  setLanguage: (lang: "en" | "hi") => void;
+  setLanguage: (lang: "en") => void;
 }
 
 export const useUIStore = create<UIState>()((set) => ({

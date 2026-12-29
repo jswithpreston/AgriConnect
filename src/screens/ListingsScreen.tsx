@@ -17,12 +17,14 @@ import ErrorState from "../components/ErrorState";
 import { useListings } from "../hooks/useListings";
 import { useFilterStore } from "../stores/useFilterStore";
 import { CropListing } from "../types";
+import { useTranslation } from "react-i18next";
 
 interface ListingsScreenProps {
   navigation: any;
 }
 
 const ListingsScreen: React.FC<ListingsScreenProps> = ({ navigation }) => {
+  const { t } = useTranslation();
   const [showFilters, setShowFilters] = useState(false);
   const filters = useFilterStore();
   const {
@@ -46,10 +48,13 @@ const ListingsScreen: React.FC<ListingsScreenProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Available Crops</Text>
+        <Text style={styles.title}>{t("listing.availableCrops")}</Text>
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => setShowFilters(!showFilters)}
+          accessibilityRole="button"
+          accessibilityLabel={t("listing.filters")}
+          accessibilityState={{ expanded: showFilters }}
           style={[styles.filterButton, hasFilters && styles.filterButtonActive]}
         >
           <Ionicons
@@ -66,7 +71,18 @@ const ListingsScreen: React.FC<ListingsScreenProps> = ({ navigation }) => {
       </View>
 
       {/* Filters */}
-      {showFilters && <FilterChips onClose={() => setShowFilters(false)} />}
+      {showFilters && (
+        <FilterChips
+          chips={[
+            { label: t("search.nearest"), value: "nearest" },
+            { label: t("search.priceLow"), value: "price_low" },
+            { label: t("search.priceHigh"), value: "price_high" },
+            { label: t("search.newest"), value: "newest" },
+          ]}
+          selectedValue={filters.sortBy}
+          onSelect={(v) => filters.setSortBy(v as typeof filters.sortBy)}
+        />
+      )}
 
       {/* Listings */}
       <FlatList
@@ -91,8 +107,8 @@ const ListingsScreen: React.FC<ListingsScreenProps> = ({ navigation }) => {
               size={48}
               color={theme.colors.gray300}
             />
-            <Text style={styles.emptyText}>No listings found</Text>
-            <Text style={styles.emptySubtext}>Try adjusting your filters</Text>
+            <Text style={styles.emptyText}>{t("listing.noListingsFound")}</Text>
+            <Text style={styles.emptySubtext}>{t("listing.adjustFilters")}</Text>
           </View>
         }
       />

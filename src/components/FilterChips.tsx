@@ -35,6 +35,9 @@ const FilterChips: React.FC<FilterChipsProps> = memo(
               key={chip.value}
               activeOpacity={0.7}
               onPress={() => onSelect(chip.value)}
+              accessibilityRole="button"
+              accessibilityLabel={chip.label}
+              accessibilityState={{ selected: isSelected }}
               style={[
                 styles.chip,
                 isSelected ? styles.chipSelected : styles.chipUnselected,

@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "smart-agri",
+    "name": "AgriConnect",
     "slug": "smart-agri",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "myapp",
+    "scheme": "agriconnect",
     "newArchEnabled": false,
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
@@ -20,15 +20,14 @@
     },
     "android": {
       "package": "com.prestonmunu.smartagri",
-      "config": {
-        "googleMaps": {
-          "apiKey": "REMOVED_GOOGLE_MAPS_KEY"
-        }
-      },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1B7A3D"
+      }
     },
     "plugins": [
       [
@@ -36,7 +35,8 @@
         {
           "locationAlwaysAndWhenInUsePermission": "Allow AgriConnect to use your location to show farms around you."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "owner": "munupreston"
   }

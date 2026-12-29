@@ -12,10 +12,8 @@ import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import theme from "../theme";
 import Button from "../components/Button";
 import { useAuthStore } from "../stores/useAuthStore";
+import { useTranslation } from "react-i18next";
 
-interface OnboardingScreenProps {
-  navigation: any;
-}
 const { width } = Dimensions.get("window");
 
 const SLIDES = [
@@ -23,32 +21,30 @@ const SLIDES = [
     id: 1,
     icon: "sprout" as const,
     iconSet: "mci",
-    title: "Sell Your Crops Directly",
-    description:
-      "List your harvest and connect with buyers near you. No middlemen, better prices for your hard work.",
+    titleKey: "onboarding.slide1Title",
+    descKey: "onboarding.slide1Desc",
     bg: theme.colors.primary50,
   },
   {
     id: 2,
     icon: "search" as const,
     iconSet: "ion",
-    title: "Find Fresh Produce",
-    description:
-      "Discover crops from verified farmers in your area. Quality produce at fair prices, directly from the field.",
+    titleKey: "onboarding.slide2Title",
+    descKey: "onboarding.slide2Desc",
     bg: theme.colors.secondary50,
   },
   {
     id: 3,
     icon: "partly-sunny" as const,
     iconSet: "ion",
-    title: "Weather-Smart Farming",
-    description:
-      "Get real-time weather alerts and forecasts. Make informed decisions to protect your crops and plan better.",
+    titleKey: "onboarding.slide3Title",
+    descKey: "onboarding.slide3Desc",
     bg: theme.colors.infoLight,
   },
 ];
 
-const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
+const OnboardingScreen: React.FC = () => {
+  const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
   const setOnboarded = useAuthStore((s) => s.setOnboarded);
@@ -60,11 +56,9 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
   };
   const handleSkip = () => {
     setOnboarded();
-    navigation.replace("Auth");
   };
   const handleGetStarted = () => {
     setOnboarded();
-    navigation.replace("Auth");
   };
 
   const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
@@ -92,8 +86,8 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
   const renderItem = ({ item }: any) => (
     <View style={[styles.slide, { backgroundColor: item.bg }]}>
       {renderIcon(item)}
-      <Text style={styles.slideTitle}>{item.title}</Text>
-      <Text style={styles.slideDescription}>{item.description}</Text>
+      <Text style={styles.slideTitle}>{t(item.titleKey)}</Text>
+      <Text style={styles.slideDescription}>{t(item.descKey)}</Text>
     </View>
   );
 
@@ -104,8 +98,10 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
           activeOpacity={0.7}
           onPress={handleSkip}
           style={styles.skipButton}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.skip")}
         >
-          <Text style={styles.skipText}>Skip</Text>
+          <Text style={styles.skipText}>{t("common.skip")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -128,9 +124,11 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
 
       <View style={styles.footer}>
         <View style={styles.dotsContainer}>
-          {SLIDES.map((_, index) => (
+          {SLIDES.map((slide, index) => (
             <View
-              key={index}
+              key={slide.id}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               style={[
                 styles.dot,
                 index === currentIndex ? styles.dotActive : styles.dotInactive,
@@ -139,7 +137,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
           ))}
         </View>
         <Button
-          title={currentIndex === SLIDES.length - 1 ? "Get Started" : "Next"}
+          title={currentIndex === SLIDES.length - 1 ? t("common.getStarted") : t("common.next")}
           onPress={handleNext}
           fullWidth
           size="lg"

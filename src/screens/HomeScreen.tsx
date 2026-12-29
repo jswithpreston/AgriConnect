@@ -70,6 +70,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => navigation.navigate("Search")}
+            accessibilityRole="button"
+            accessibilityLabel="Search listings"
             style={styles.searchButton}
           >
             <Ionicons name="search" size={24} color={theme.colors.gray700} />
@@ -166,7 +168,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               styles.actionCard,
               { backgroundColor: theme.colors.warningLight },
             ]}
-            onPress={() => navigation.navigate("ChatInbox")}
+            onPress={() => navigation.navigate("Chat")}
           >
             <Ionicons
               name="chatbubbles-outline"

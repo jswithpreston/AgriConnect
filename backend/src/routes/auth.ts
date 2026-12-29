@@ -1,36 +1,47 @@
-import { Router, Request, Response } from 'express';
+import { Router, Response } from 'express';
 import bcrypt from 'bcryptjs';
+import { z } from 'zod';
 import { supabase } from '../config/supabase';
 import { generateToken, AuthRequest, verifyToken } from '../middleware/auth';
+import { validate, asyncHandler } from '../middleware/validate';
+import { formatUser } from '../lib/format';
 
 const router = Router();
+const BCRYPT_COST = 12;
 
-interface RegisterBody {
-  name: string;
-  phone: string;
-  password: string;
-  role: 'farmer' | 'buyer';
-  district: string;
-}
+const phone = z
+  .string()
+  .trim()
+  .transform((p) => p.replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^\+?[0-9]{9,15}$/, 'Invalid phone number'));
 
-interface LoginBody {
-  phone: string;
-  password: string;
-}
+const password = z.string().min(8, 'Password must be at least 8 characters').max(72);
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  phone,
+  password,
+  role: z.enum(['farmer', 'buyer']),
+  district: z.string().trim().min(1).max(60),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+});
+
+const loginSchema = z.object({ phone, password: z.string().min(1).max(72) });
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(72),
+  newPassword: password,
+});
 
 // POST /auth/register
-router.post('/register', async (req: Request<any, any, RegisterBody>, res: Response) => {
-  try {
-    const { name, phone, password, role, district } = req.body;
+router.post(
+  '/register',
+  validate(registerSchema),
+  asyncHandler(async (req, res: Response) => {
+    const { name, phone, password, role, district, lat, lng } = req.body;
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
 
-    if (!name || !phone || !password || !role || !district) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    // Hash password
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    // Insert into users table
     const { data: user, error } = await supabase
       .from('users')
       .insert([
@@ -41,8 +52,9 @@ router.post('/register', async (req: Request<any, any, RegisterBody>, res: Respo
           role,
           district,
           state: 'Uganda',
-          lat: 0.3476,
-          lng: 32.5825,
+          // Falls back to central Kampala until the user shares a real location.
+          lat: lat ?? 0.3476,
+          lng: lng ?? 32.5825,
           address: district,
           rating: 0,
           total_sales: 0,
@@ -54,128 +66,72 @@ router.post('/register', async (req: Request<any, any, RegisterBody>, res: Respo
 
     if (error) {
       if (error.code === '23505') {
-        return res.status(400).json({ error: 'Phone number already registered' });
+        return res.status(409).json({ error: 'Phone number already registered' });
       }
       throw error;
     }
 
-    const token = generateToken(user.id);
-
-    return res.json({
-      user: {
-        id: user.id,
-        name: user.name,
-        phone: user.phone,
-        role: user.role,
-        avatar: user.avatar_url,
-        location: {
-          lat: user.lat,
-          lng: user.lng,
-          address: user.address,
-          district: user.district,
-          state: user.state,
-        },
-        rating: user.rating,
-        totalSales: user.total_sales,
-        joinedDate: user.joined_date,
-        isVerified: user.is_verified,
-      },
-      token,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
+    return res.status(201).json({ user: formatUser(user), token: generateToken(user.id) });
+  })
+);
 
 // POST /auth/login
-router.post('/login', async (req: Request<any, any, LoginBody>, res: Response) => {
-  try {
+router.post(
+  '/login',
+  validate(loginSchema),
+  asyncHandler(async (req, res: Response) => {
     const { phone, password } = req.body;
 
-    if (!phone || !password) {
-      return res.status(400).json({ error: 'Missing phone or password' });
-    }
+    const { data: user } = await supabase.from('users').select('*').eq('phone', phone).maybeSingle();
 
-    const { data: user, error } = await supabase
-      .from('users')
-      .select('*')
-      .eq('phone', phone)
-      .single();
-
-    if (error || !user) {
+    // Compare against a dummy hash when the user is missing so timing doesn't reveal accounts.
+    const hash = user?.password_hash ?? '$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidi';
+    const ok = await bcrypt.compare(password, hash);
+    if (!user || !ok) {
       return res.status(401).json({ error: 'Invalid phone or password' });
     }
 
-    const passwordMatch = await bcrypt.compare(password, user.password_hash);
-    if (!passwordMatch) {
-      return res.status(401).json({ error: 'Invalid phone or password' });
-    }
-
-    const token = generateToken(user.id);
-
-    return res.json({
-      user: {
-        id: user.id,
-        name: user.name,
-        phone: user.phone,
-        role: user.role,
-        avatar: user.avatar_url,
-        location: {
-          lat: user.lat,
-          lng: user.lng,
-          address: user.address,
-          district: user.district,
-          state: user.state,
-        },
-        rating: user.rating,
-        totalSales: user.total_sales,
-        joinedDate: user.joined_date,
-        isVerified: user.is_verified,
-      },
-      token,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
+    return res.json({ user: formatUser(user), token: generateToken(user.id) });
+  })
+);
 
 // GET /auth/me
-router.get('/me', verifyToken, async (req: AuthRequest, res: Response) => {
-  try {
-    const { data: user, error } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', req.userId)
-      .single();
+router.get(
+  '/me',
+  verifyToken,
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { data: user } = await supabase.from('users').select('*').eq('id', req.userId).maybeSingle();
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    return res.json(formatUser(user));
+  })
+);
 
-    if (error || !user) {
-      return res.status(404).json({ error: 'User not found' });
+// POST /auth/change-password
+router.post(
+  '/change-password',
+  verifyToken,
+  validate(changePasswordSchema),
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { currentPassword, newPassword } = req.body;
+    const { data: user } = await supabase
+      .from('users')
+      .select('password_hash')
+      .eq('id', req.userId)
+      .maybeSingle();
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    if (!(await bcrypt.compare(currentPassword, user.password_hash))) {
+      return res.status(401).json({ error: 'Current password is incorrect' });
     }
 
-    return res.json({
-      id: user.id,
-      name: user.name,
-      phone: user.phone,
-      role: user.role,
-      avatar: user.avatar_url,
-      location: {
-        lat: user.lat,
-        lng: user.lng,
-        address: user.address,
-        district: user.district,
-        state: user.state,
-      },
-      rating: user.rating,
-      totalSales: user.total_sales,
-      joinedDate: user.joined_date,
-      isVerified: user.is_verified,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
+    const { error } = await supabase
+      .from('users')
+      .update({ password_hash: await bcrypt.hash(newPassword, BCRYPT_COST) })
+      .eq('id', req.userId);
+    if (error) throw error;
+
+    return res.json({ message: 'Password updated' });
+  })
+);
 
 export default router;

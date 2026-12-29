@@ -1,5 +1,8 @@
 -- Run this entire script in Supabase SQL Editor
 
+-- Safe to re-run. Run this entire script in the Supabase SQL Editor.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- Create users table
 CREATE TABLE IF NOT EXISTS public.users (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -26,9 +29,9 @@ CREATE TABLE IF NOT EXISTS public.listings (
   farmer_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
   crop TEXT NOT NULL,
   variety TEXT,
-  quantity INTEGER NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit TEXT NOT NULL,
-  price INTEGER NOT NULL,
+  price INTEGER NOT NULL CHECK (price > 0),
   price_per TEXT NOT NULL,
   quality TEXT CHECK (quality IN ('A','B','C')) NOT NULL,
   harvest_date DATE,
@@ -40,7 +43,8 @@ CREATE TABLE IF NOT EXISTS public.listings (
   state TEXT,
   is_available BOOLEAN DEFAULT true,
   views INTEGER DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT NOW()
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Create conversations table
@@ -60,8 +64,13 @@ CREATE TABLE IF NOT EXISTS public.messages (
   sender_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
   text TEXT NOT NULL,
   status TEXT DEFAULT 'sent',
+  read_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- For databases created from an earlier version of this script
+ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;
+ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 
 -- Create function for trending crops
 CREATE OR REPLACE FUNCTION public.get_trending_crops()
@@ -77,10 +86,34 @@ AS $$
   LIMIT 5;
 $$;
 
+-- Atomic view counter (called by GET /listings/:id)
+CREATE OR REPLACE FUNCTION public.increment_listing_views(row_id UUID)
+RETURNS VOID
+LANGUAGE sql
+AS $$
+  UPDATE public.listings SET views = views + 1 WHERE id = row_id;
+$$;
+
+-- Keep listings.updated_at current
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS listings_set_updated_at ON public.listings;
+CREATE TRIGGER listings_set_updated_at BEFORE UPDATE ON public.listings
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- One conversation per farmer/buyer/listing
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_conversation_participants_listing
+  ON public.conversations (farmer_id, buyer_id, COALESCE(listing_id, '00000000-0000-0000-0000-000000000000'::uuid));
+
 -- Create indexes for better query performance
 CREATE INDEX IF NOT EXISTS idx_listings_farmer_id ON public.listings(farmer_id);
 CREATE INDEX IF NOT EXISTS idx_listings_district ON public.listings(district);
-CREATE INDEX IF NOT EXISTS idx_listings_crop ON public.listings USING GIN(crop);
+CREATE INDEX IF NOT EXISTS idx_listings_crop ON public.listings USING GIN(crop gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_listings_created_at ON public.listings(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_conversations_farmer_id ON public.conversations(farmer_id);
 CREATE INDEX IF NOT EXISTS idx_conversations_buyer_id ON public.conversations(buyer_id);
@@ -88,11 +121,12 @@ CREATE INDEX IF NOT EXISTS idx_conversations_updated_at ON public.conversations(
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_id ON public.messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_messages_created_at ON public.messages(created_at);
 
--- Optional: Enable RLS if you want (for now, we'll keep it permissive for development)
-ALTER TABLE public.users DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.listings DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.conversations DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.messages DISABLE ROW LEVEL SECURITY;
-
--- Enable Realtime on messages table (required for live chat)
--- Go to: Supabase Dashboard > Database > Replication > messages > toggle ON
+-- Row Level Security: ENABLED with no policies for anon/authenticated roles.
+-- The backend uses the service-role key, which bypasses RLS, so the API keeps working,
+-- while anyone holding the public anon key (e.g. shipped in the app) can read nothing.
+-- If you later add Supabase Realtime or direct client access, add explicit policies first.
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.listings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.users, public.listings, public.conversations, public.messages FROM anon, authenticated;

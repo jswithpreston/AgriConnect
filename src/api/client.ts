@@ -1,10 +1,13 @@
 import axios from 'axios';
 import { useAuthStore } from '../stores/useAuthStore';
+import { API_URL, USE_MOCKS } from '../config';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
+if (!__DEV__ && !USE_MOCKS && !API_URL.startsWith('https://')) {
+  throw new Error('EXPO_PUBLIC_API_URL must use https in production builds');
+}
 
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_URL,
   timeout: 30000,
 });
 
@@ -17,11 +20,11 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 errors (token expired)
+// On 401 (expired/invalid token) log out; AppNavigator reacts to the store.
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && useAuthStore.getState().token) {
       useAuthStore.getState().logout();
     }
     return Promise.reject(error);

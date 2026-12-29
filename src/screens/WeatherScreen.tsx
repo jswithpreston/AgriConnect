@@ -95,7 +95,7 @@ const WeatherScreen: React.FC = () => {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.hourlyRow}>
               {weather.hourly.map((h, i) => (
-                <View key={i} style={styles.hourlyItem}>
+                <View key={h.time} style={styles.hourlyItem}>
                   <Text style={styles.hourlyTime}>{h.time}</Text>
                   <Text style={styles.hourlyIcon}>{h.icon}</Text>
                   <Text style={styles.hourlyTemp}>{h.temp}°</Text>
@@ -112,7 +112,7 @@ const WeatherScreen: React.FC = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>7-Day Forecast</Text>
           {weather.daily.map((day, i) => (
-            <View key={i} style={styles.dailyRow}>
+            <View key={day.date} style={styles.dailyRow}>
               <Text style={styles.dayName}>{day.dayName}</Text>
               <Text style={styles.dailyIcon}>{day.icon}</Text>
               <Text style={styles.dailyCondition}>{day.condition}</Text>

@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "esnext",
-    "module": "commonjs",
+    "module": "esnext",
     "lib": [
       "es2021"
     ],
@@ -23,11 +23,12 @@
     }
   },
   "include": [
-    "src/**/*",
-    "index.js"
+    "**/*.ts",
+    "**/*.tsx"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "backend"
   ],
   "extends": "expo/tsconfig.base"
 }

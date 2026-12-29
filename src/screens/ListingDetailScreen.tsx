@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  TouchableOpacity,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -21,33 +21,42 @@ import LoadingScreen from "../components/LoadingScreen";
 import ErrorState from "../components/ErrorState";
 import { useListingDetail } from "../hooks/useListings";
 import { useAuthStore } from "../stores/useAuthStore";
+import { useStartConversation } from "../hooks/useChat";
+import { useTranslation } from "react-i18next";
+import type { RootScreenProps } from "../navigation/types";
 
-interface ListingDetailScreenProps {
-  navigation: any;
-  route: any;
-}
-
-const ListingDetailScreen: React.FC<ListingDetailScreenProps> = ({
+const ListingDetailScreen: React.FC<RootScreenProps<"ListingDetail">> = ({
   navigation,
   route,
 }) => {
+  const { t } = useTranslation();
   const { id } = route.params;
+  const startConversation = useStartConversation();
   const { data: listing, isLoading, error, refetch } = useListingDetail(id);
   const user = useAuthStore((s) => s.user);
 
   if (isLoading) return <LoadingScreen />;
   if (error || !listing)
-    return <ErrorState message="Listing not found." onRetry={refetch} />;
+    return <ErrorState message={t("listing.notFound")} onRetry={refetch} />;
 
   const formatPrice = (price: number) => `USh ${price.toLocaleString("en-US")}`;
 
   const handleContact = () => {
-    // In a real app, this checks if a chat exists, if not creates one, then navigates.
-    // For mock, we navigate straight to a mock chat thread.
-    navigation.navigate("ChatThread", {
-      conversationId: "conv-001",
-      recipientName: listing.farmer.name,
-    });
+    startConversation.mutate(
+      {
+        listingId: listing.id,
+        otherUser: { id: listing.farmerId, name: listing.farmer.name },
+      },
+      {
+        onSuccess: (conv) =>
+          navigation.navigate("ChatThread", {
+            conversationId: conv.id,
+            recipientName: listing.farmer.name,
+          }),
+        onError: () =>
+          Alert.alert(t("common.error"), t("listing.contactFailed")),
+      },
+    );
   };
 
   return (
@@ -72,7 +81,7 @@ const ListingDetailScreen: React.FC<ListingDetailScreenProps> = ({
           )}
           {!listing.isAvailable && (
             <View style={styles.soldBanner}>
-              <Text style={styles.soldText}>SOLD OUT</Text>
+              <Text style={styles.soldText}>{t("listing.soldOut")}</Text>
             </View>
           )}
         </View>
@@ -94,7 +103,7 @@ const ListingDetailScreen: React.FC<ListingDetailScreenProps> = ({
           <View style={styles.badgeRow}>
             <Badge label={listing.quality} variant="quality" size="md" />
             <Badge
-              label={listing.isAvailable ? "Available" : "Sold Out"}
+              label={listing.isAvailable ? t("listing.available") : t("listing.soldOut")}
               variant={listing.isAvailable ? "success" : "neutral"}
               size="md"
             />
@@ -147,7 +156,7 @@ const ListingDetailScreen: React.FC<ListingDetailScreenProps> = ({
           </View>
 
           {/* Description */}
-          <Text style={styles.sectionTitle}>Description</Text>
+          <Text style={styles.sectionTitle}>{t("listing.description")}</Text>
           <Text style={styles.description}>{listing.description}</Text>
 
           {/* Farmer Card */}
@@ -193,8 +202,9 @@ const ListingDetailScreen: React.FC<ListingDetailScreenProps> = ({
       {listing.isAvailable && user?.id !== listing.farmerId && (
         <View style={styles.bottomBar}>
           <Button
-            title="Contact Farmer"
+            title={t("listing.contactFarmer")}
             onPress={handleContact}
+            loading={startConversation.isPending}
             fullWidth
             size="lg"
             icon={

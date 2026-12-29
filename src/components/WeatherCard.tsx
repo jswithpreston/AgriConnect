@@ -106,7 +106,7 @@ const WeatherCard: React.FC<WeatherCardProps> = memo(
             contentContainerStyle={styles.hourlyScroll}
           >
             {weather.hourly.map((h, i) => (
-              <View key={i} style={styles.hourlyItem}>
+              <View key={h.time} style={styles.hourlyItem}>
                 <Text style={styles.hourlyTime}>{h.time}</Text>
                 <Text style={styles.hourlyEmoji}>
                   {getWeatherEmoji(h.icon)}
@@ -123,7 +123,7 @@ const WeatherCard: React.FC<WeatherCardProps> = memo(
         <View style={styles.dailySection}>
           <Text style={styles.sectionTitle}>7-Day Forecast</Text>
           {weather.daily.map((d, i) => (
-            <View key={i} style={styles.dailyRow}>
+            <View key={d.date} style={styles.dailyRow}>
               <Text style={[styles.dailyDay, i === 0 && styles.dailyDayToday]}>
                 {d.dayName}
               </Text>

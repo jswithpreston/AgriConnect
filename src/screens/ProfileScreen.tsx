@@ -18,26 +18,29 @@ import Avatar from "../components/Avatar";
 import Badge from "../components/Badge";
 import Button from "../components/Button";
 import { useAuthStore } from "../stores/useAuthStore";
+import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface ProfileScreenProps {
   navigation: any;
 }
 
 const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
-  const { user, logout } = useAuthStore();
+  const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const queryClient = useQueryClient();
 
   const handleLogout = () => {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("profile.logout"), t("profile.logoutConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Logout",
+        text: t("profile.logout"),
         style: "destructive",
         onPress: () => {
+          // AppNavigator swaps to the Auth stack when the store clears.
           logout();
-          navigation.reset({
-            index: 0,
-            routes: [{ name: "Auth" }],
-          });
+          queryClient.clear();
         },
       },
     ]);
@@ -71,7 +74,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
               )}
             </View>
             <Badge
-              label={user.role === "farmer" ? "Farmer" : "Buyer"}
+              label={user.role === "farmer" ? t("profile.farmerRole") : t("profile.buyerRole")}
               variant="primary"
               size="md"
             />
@@ -88,38 +91,38 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
             <>
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>{user.totalSales || 0}</Text>
-                <Text style={styles.statLabel}>Total Sales</Text>
+                <Text style={styles.statLabel}>{t("profile.totalSales")}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
-                <Text style={styles.statValue}>4.5</Text>
-                <Text style={styles.statLabel}>Rating</Text>
+                <Text style={styles.statValue}>{user.rating}</Text>
+                <Text style={styles.statLabel}>{t("profile.rating")}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>
                   {formatDate(user.joinedDate)}
                 </Text>
-                <Text style={styles.statLabel}>Member Since</Text>
+                <Text style={styles.statLabel}>{t("profile.memberSinceLabel")}</Text>
               </View>
             </>
           ) : (
             <>
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>12</Text>
-                <Text style={styles.statLabel}>Orders</Text>
+                <Text style={styles.statLabel}>{t("profile.orders")}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
-                <Text style={styles.statValue}>4.2</Text>
-                <Text style={styles.statLabel}>Rating</Text>
+                <Text style={styles.statValue}>{user.rating}</Text>
+                <Text style={styles.statLabel}>{t("profile.rating")}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>
                   {formatDate(user.joinedDate)}
                 </Text>
-                <Text style={styles.statLabel}>Member Since</Text>
+                <Text style={styles.statLabel}>{t("profile.memberSinceLabel")}</Text>
               </View>
             </>
           )}
@@ -135,8 +138,8 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                 color={theme.colors.gray600}
               />
             }
-            title="My Listings"
-            subtitle="Manage your active and sold crops"
+            title={t("profile.myListings")}
+            subtitle={t("profile.myListingsDesc")}
             onPress={() => navigation.navigate("MyListings")}
           />
 
@@ -148,10 +151,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                 color={theme.colors.gray600}
               />
             }
-            title="Edit Profile"
-            subtitle="Update your name, phone, or district"
+            title={t("profile.editProfile")}
+            subtitle={t("profile.editProfileDesc")}
             onPress={() =>
-              Alert.alert("UI Prototype", "Edit Profile screen coming soon!")
+              Alert.alert(t("profile.prototype"), t("profile.comingSoon"))
             }
           />
 
@@ -163,10 +166,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                 color={theme.colors.gray600}
               />
             }
-            title="Language"
-            subtitle="English"
+            title={t("profile.language")}
+            subtitle={t("profile.languageValue")}
             onPress={() =>
-              Alert.alert("UI Prototype", "Language picker coming soon!")
+              Alert.alert(t("profile.prototype"), t("profile.comingSoon"))
             }
           />
 
@@ -178,10 +181,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                 color={theme.colors.gray600}
               />
             }
-            title="Notifications"
-            subtitle="Chat messages, order updates"
+            title={t("profile.notifications")}
+            subtitle={t("profile.notificationsDesc")}
             onPress={() =>
-              Alert.alert("UI Prototype", "Notification settings coming soon!")
+              Alert.alert(t("profile.prototype"), t("profile.comingSoon"))
             }
             showToggle
             toggleValue={true}
@@ -197,10 +200,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                 color={theme.colors.gray600}
               />
             }
-            title="Help & Support"
-            subtitle="FAQs, contact us, report a bug"
+            title={t("profile.help")}
+            subtitle={t("profile.helpDesc")}
             onPress={() =>
-              Alert.alert("UI Prototype", "Help screen coming soon!")
+              Alert.alert(t("profile.prototype"), t("profile.comingSoon"))
             }
           />
 
@@ -212,13 +215,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                 color={theme.colors.gray600}
               />
             }
-            title="About AgriConnect"
-            subtitle="Version 1.0.0"
+            title={t("profile.about")}
+            subtitle={t("profile.aboutDesc")}
             onPress={() =>
-              Alert.alert(
-                "AgriConnect",
-                "Smart Farm to Market platform in Uganda.\nVersion 1.0.0",
-              )
+              Alert.alert(t("common.appName"), t("profile.aboutBody"))
             }
           />
         </View>
@@ -226,7 +226,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         {/* Logout Button */}
         <View style={styles.logoutContainer}>
           <Button
-            title="Logout"
+            title={t("profile.logout")}
             onPress={handleLogout}
             variant="outline"
             size="lg"
@@ -269,6 +269,9 @@ const MenuItem: React.FC<MenuItemProps> = ({
     activeOpacity={0.7}
     onPress={onPress}
     style={styles.menuItem}
+    accessibilityRole={showToggle ? "switch" : "button"}
+    accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+    accessibilityState={showToggle ? { checked: true } : undefined}
   >
     <View style={styles.menuItemLeft}>
       {icon}

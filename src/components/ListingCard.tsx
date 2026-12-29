@@ -17,6 +17,8 @@ const ListingCard: React.FC<ListingCardProps> = memo(({ listing, onPress }) => {
     <TouchableOpacity
       activeOpacity={0.9}
       onPress={() => onPress(listing)}
+      accessibilityRole="button"
+      accessibilityLabel={`${listing.crop}, ${listing.price} per ${listing.pricePer}, ${listing.location.district}`}
       style={styles.container}
     >
       <View style={styles.imageContainer}>

@@ -91,7 +91,11 @@ const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
             style={styles.input}
           />
           {searchQuery ? (
-            <TouchableOpacity onPress={() => setSearchQuery("")}>
+            <TouchableOpacity
+              onPress={() => setSearchQuery("")}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+            >
               <Ionicons
                 name="close-circle"
                 size={20}
@@ -103,6 +107,9 @@ const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => setShowAdvanced(!showAdvanced)}
+          accessibilityRole="button"
+          accessibilityLabel="Advanced filters"
+          accessibilityState={{ expanded: showAdvanced }}
           style={styles.advancedButton}
         >
           <Ionicons
@@ -124,6 +131,9 @@ const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
                 <TouchableOpacity
                   key={quality}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Grade ${quality}`}
+                  accessibilityState={{ selected: selectedQuality === quality }}
                   onPress={() =>
                     setSelectedQuality(
                       selectedQuality === quality ? "" : quality
@@ -157,6 +167,9 @@ const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
                 <TouchableOpacity
                   key={district}
                   activeOpacity={0.7}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={district}
+                  accessibilityState={{ checked: selectedDistrict === district }}
                   onPress={() =>
                     setSelectedDistrict(
                       selectedDistrict === district ? "" : district

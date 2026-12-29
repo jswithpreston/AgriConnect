@@ -68,7 +68,7 @@ export interface ChatConversation {
     text: string;
     timestamp: string;
     senderId: string;
-  };
+  } | null;
   unreadCount: number;
   listingId?: string;
   listing?: {

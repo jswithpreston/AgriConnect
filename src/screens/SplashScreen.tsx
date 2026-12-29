@@ -1,34 +1,17 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import theme from "../theme";
-import { useAuthStore } from "../stores/useAuthStore";
 
-interface SplashScreenProps {
-  navigation: any;
-}
-
-const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
-  const { isAuthenticated, isOnboarded } = useAuthStore();
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!isOnboarded) {
-        navigation.replace("Onboarding");
-      } else if (!isAuthenticated) {
-        navigation.replace("Auth");
-      } else {
-        navigation.replace("Main");
-      }
-    }, 1800);
-    return () => clearTimeout(timer);
-  }, []);
-
+/** Loading view shown until the persisted auth state has been rehydrated. */
+const SplashScreen: React.FC = () => {
+  const { t } = useTranslation();
   return (
-    <View style={styles.container}>
-      <MaterialCommunityIcons name="sprout" size={80} color="#FFFFFF" />
-      <Text style={styles.appName}>AgriConnect</Text>
-      <Text style={styles.tagline}>Direct Farm to Market</Text>
+    <View style={styles.container} accessibilityLabel={t("common.loading")}>
+      <MaterialCommunityIcons name="sprout" size={80} color={theme.colors.white} />
+      <Text style={styles.appName}>{t("common.appName")}</Text>
+      <Text style={styles.tagline}>{t("common.tagline")}</Text>
       <ActivityIndicator
         color="rgba(255,255,255,0.6)"
         style={styles.loader}

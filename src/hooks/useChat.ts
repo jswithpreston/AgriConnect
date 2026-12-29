@@ -38,3 +38,18 @@ export const useSendMessage = () => {
     },
   });
 };
+
+export const useStartConversation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      listingId,
+      otherUser,
+    }: {
+      listingId: string;
+      otherUser: { id: string; name: string };
+    }) => chatApi.findOrCreateConversation(listingId, otherUser),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+  });
+};

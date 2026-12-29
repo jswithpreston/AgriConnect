@@ -16,6 +16,8 @@ const SectionHeader: React.FC<SectionHeaderProps> = memo(
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={onViewAll}
+            accessibilityRole="button"
+            accessibilityLabel={`View all ${title}`}
             style={styles.viewAllButton}
           >
             <Text style={styles.viewAllText}>View All →</Text>

@@ -14,10 +14,12 @@ import theme from "../theme";
 import Button from "../components/Button";
 import Input from "../components/Input";
 import { useRegister } from "../hooks/useAuth";
+import { useTranslation } from "react-i18next";
+import { Alert } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { AuthStackParamList } from "../navigation/types";
 
-interface RegisterScreenProps {
-  navigation: any;
-}
+type RegisterScreenProps = NativeStackScreenProps<AuthStackParamList, "Register">;
 
 const UGANDA_DISTRICTS = [
   "Kampala", "Wakiso", "Mukono", "Jinja", "Masaka", "Mbarara",
@@ -26,6 +28,7 @@ const UGANDA_DISTRICTS = [
 ];
 
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -35,13 +38,15 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   const [showDistrictPicker, setShowDistrictPicker] = useState(false);
   const registerMutation = useRegister();
 
-  const isValid = name.length >= 2 && phone.length >= 9 && password.length >= 4 && !!district;
+  const isValid = name.length >= 2 && phone.length >= 9 && password.length >= 8 && !!district;
 
   const handleRegister = () => {
     if (!isValid) return;
     registerMutation.mutate(
       { name, phone, password, role, district },
-      { onSuccess: () => navigation.replace("Main") },
+      {
+        onError: () => Alert.alert(t("auth.registerFailed"), t("auth.registerFailedMsg")),
+      },
     );
   };
 
@@ -60,12 +65,14 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             activeOpacity={0.7}
             onPress={() => navigation.goBack()}
             style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.back")}
           >
             <Ionicons name="arrow-back" size={24} color={theme.colors.gray800} />
           </TouchableOpacity>
 
-          <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Join AgriConnect Uganda</Text>
+          <Text style={styles.title}>{t("auth.createAccount")}</Text>
+          <Text style={styles.subtitle}>{t("auth.joinUs")}</Text>
 
           {/* Role Selector */}
           <View style={styles.roleRow}>
@@ -75,6 +82,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
                 activeOpacity={0.7}
                 style={[styles.roleCard, role === r && styles.roleCardActive]}
                 onPress={() => setRole(r)}
+                accessibilityRole="radio"
+                accessibilityLabel={t(`auth.${r}`)}
+                accessibilityState={{ selected: role === r }}
               >
                 <MaterialCommunityIcons
                   name={r === "farmer" ? "tractor" : "cart-outline"}
@@ -82,30 +92,34 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
                   color={role === r ? theme.colors.primary : theme.colors.gray400}
                 />
                 <Text style={[styles.roleLabel, role === r && styles.roleLabelActive]}>
-                  {r.charAt(0).toUpperCase() + r.slice(1)}
+                  {t(`auth.${r}`)}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          <Input label="Full Name" value={name} onChangeText={setName} placeholder="Enter your full name" />
+          <Input label={t("auth.fullName")} value={name} onChangeText={setName} placeholder={t("auth.enterName")} />
           <Input
-            label="Phone Number"
+            label={t("auth.phone")}
             value={phone}
             onChangeText={setPhone}
-            placeholder="e.g. 772 123456"
+            placeholder={t("auth.phonePlaceholder")}
             keyboardType="phone-pad"
             maxLength={10}
             leftIcon={<Text style={styles.phonePrefix}>+256</Text>}
           />
           <Input
-            label="Password"
+            label={t("auth.password")}
             value={password}
             onChangeText={setPassword}
-            placeholder="Create a password"
+            placeholder={t("auth.createPassword")}
             secureTextEntry={!showPassword}
             rightIcon={
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? t("common.hidePassword") : t("common.showPassword")}
+              >
                 <Ionicons
                   name={showPassword ? "eye-off-outline" : "eye-outline"}
                   size={24}
@@ -117,7 +131,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
 
           {/* District Picker */}
           <View style={styles.pickerContainer}>
-            <Text style={styles.pickerLabel}>District</Text>
+            <Text style={styles.pickerLabel}>{t("auth.district")}</Text>
             <View style={styles.districtGrid}>
               {(showDistrictPicker ? UGANDA_DISTRICTS : UGANDA_DISTRICTS.slice(0, 6)).map((d) => (
                 <TouchableOpacity
@@ -125,6 +139,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
                   activeOpacity={0.7}
                   style={[styles.districtChip, district === d && styles.districtChipActive]}
                   onPress={() => setDistrict(d)}
+                  accessibilityRole="button"
+                  accessibilityLabel={d}
+                  accessibilityState={{ selected: district === d }}
                 >
                   <Text style={[styles.districtChipText, district === d && styles.districtChipTextActive]}>
                     {d}
@@ -133,14 +150,14 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               ))}
             </View>
             {!showDistrictPicker && (
-              <TouchableOpacity onPress={() => setShowDistrictPicker(true)}>
-                <Text style={styles.showMore}>Show all districts...</Text>
+              <TouchableOpacity onPress={() => setShowDistrictPicker(true)} accessibilityRole="button">
+                <Text style={styles.showMore}>{t("auth.showAllDistricts")}</Text>
               </TouchableOpacity>
             )}
           </View>
 
           <Button
-            title="Create Account"
+            title={t("auth.createAccount")}
             onPress={handleRegister}
             disabled={!isValid || registerMutation.isPending}
             loading={registerMutation.isPending}
@@ -151,10 +168,12 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             activeOpacity={0.7}
             onPress={() => navigation.navigate("Login")}
             style={styles.loginLink}
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.loginTitle")}
           >
             <Text style={styles.loginText}>
-              Already have an account?{" "}
-              <Text style={styles.loginHighlight}>Login</Text>
+              {t("auth.alreadyAccount")}{" "}
+              <Text style={styles.loginHighlight}>{t("auth.loginTitle")}</Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>
