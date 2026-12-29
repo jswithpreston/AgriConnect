@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -72,10 +73,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         >
           {/* Header */}
           <View style={styles.header}>
-            <MaterialCommunityIcons
-              name="sprout"
-              size={56}
-              color={theme.colors.primary}
+            <Image
+              source={require("../../assets/brand/mark-color.png")}
+              style={{ width: 72, height: 72 }}
+              accessibilityIgnoresInvertColors
             />
             <Text style={styles.appName}>{t("common.appName")}</Text>
             <Text style={styles.appSubtext}>{t("auth.subtitle")}</Text>

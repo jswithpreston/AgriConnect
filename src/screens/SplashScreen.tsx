@@ -1,6 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { View, Text, StyleSheet, ActivityIndicator, Image } from "react-native";
 import { useTranslation } from "react-i18next";
 import theme from "../theme";
 
@@ -9,7 +8,11 @@ const SplashScreen: React.FC = () => {
   const { t } = useTranslation();
   return (
     <View style={styles.container} accessibilityLabel={t("common.loading")}>
-      <MaterialCommunityIcons name="sprout" size={80} color={theme.colors.white} />
+      <Image
+        source={require("../../assets/brand/logo-mark-light.png")}
+        style={styles.logo}
+        accessibilityIgnoresInvertColors
+      />
       <Text style={styles.appName}>{t("common.appName")}</Text>
       <Text style={styles.tagline}>{t("common.tagline")}</Text>
       <ActivityIndicator
@@ -28,6 +31,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  logo: { width: 96, height: 96 },
   appName: {
     ...theme.typography.displayLarge,
     color: theme.colors.white,
