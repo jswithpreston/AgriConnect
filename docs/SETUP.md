@@ -46,6 +46,4 @@ Backend checks: `cd backend && npm run typecheck && npm test`.
 
 ## Deploying the backend
 
-Any Node 20 host works (Render, Railway, Fly.io): build `npm run build`, start `npm start`, set the same
-variables as `.env` plus `NODE_ENV=production` and `CORS_ORIGINS` if you serve a web client.
-The app sits behind a proxy-aware rate limiter (`trust proxy` = 1).
+See [DEPLOY_VPS.md](DEPLOY_VPS.md) (Docker + Caddy on a VPS with automatic HTTPS).

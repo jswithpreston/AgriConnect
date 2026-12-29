@@ -15,7 +15,7 @@ Supabase project yet: type-checks and backend unit tests pass, but end-to-end be
 
 ## Do yourself (cannot be done from code)
 - **Rotate the Google Maps key** that was committed to git history, then restrict the new one (see APK_BUILD_GUIDE).
-- Create the Supabase project, run `backend/migrations.sql`, fill `backend/.env`, deploy the backend over HTTPS.
+- Create the Supabase project, run `backend/migrations.sql`, fill `backend/.env`, deploy the backend over HTTPS (VPS-ready: `docs/DEPLOY_VPS.md`; the Docker image is built in CI but has not been run on a real server).
 - Set `EXPO_PUBLIC_API_URL` and `GOOGLE_MAPS_API_KEY` as EAS variables.
 - Run the end-to-end checklist in SETUP.md and fix whatever it turns up.
 

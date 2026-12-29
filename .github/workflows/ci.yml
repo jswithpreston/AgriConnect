@@ -21,6 +21,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
+      - name: Build Docker image
+        run: docker build -t agriconnect-api .
 
   app:
     runs-on: ubuntu-latest
